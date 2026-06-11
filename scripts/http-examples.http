@@ -1,0 +1,252 @@
+### 地址失败复发分析服务 - HTTP 示例
+
+### 健康检查
+GET http://localhost:3000/health
+
+### 配送任务列表
+GET http://localhost:3000/api/delivery-tasks
+
+### 配送任务列表（按状态筛选）
+GET http://localhost:3000/api/delivery-tasks?status=failed&page=1&limit=10
+
+### 获取单个配送任务
+GET http://localhost:3000/api/delivery-tasks/{task_id}
+
+### 创建配送任务
+POST http://localhost:3000/api/delivery-tasks
+Content-Type: application/json
+
+{
+  "task_no": "DT-2024-100",
+  "task_name": "朝阳区新建配送任务",
+  "customer_id": "CUST-100",
+  "customer_name": "测试客户",
+  "address": "北京市朝阳区建国路100号",
+  "driver_id": "DRV-001",
+  "driver_name": "李明",
+  "shift_id": "SHIFT-001",
+  "scheduled_date": "2024-02-01 09:00:00"
+}
+
+### 更新配送任务
+PUT http://localhost:3000/api/delivery-tasks/{task_id}
+Content-Type: application/json
+
+{
+  "status": "failed",
+  "failure_reason_id": "reason_uuid"
+}
+
+### 配送任务状态流转
+POST http://localhost:3000/api/delivery-tasks/{task_id}/transition
+Content-Type: application/json
+
+{
+  "from_status": "pending",
+  "to_status": "in_transit"
+}
+
+### 失败原因列表
+GET http://localhost:3000/api/failure-reasons
+
+### 失败原因列表（按类别筛选）
+GET http://localhost:3000/api/failure-reasons?category=address&status=pending_review
+
+### 创建失败原因
+POST http://localhost:3000/api/failure-reasons
+Content-Type: application/json
+
+{
+  "category": "address",
+  "reason_code": "ADDR-NEW",
+  "reason_desc": "地址信息不完整，缺少门牌号",
+  "target_type": "delivery_task",
+  "target_id": "DT-2024-100",
+  "suggested_reschedule_strategy": "联系客户确认详细地址"
+}
+
+### 批量导入失败原因
+POST http://localhost:3000/api/failure-reasons/batch-import
+Content-Type: application/json
+
+{
+  "reasons": [
+    {
+      "category": "customer",
+      "reason_code": "CUST-NEW-1",
+      "reason_desc": "客户不在家",
+      "target_type": "delivery_task",
+      "target_id": "DT-2024-100"
+    },
+    {
+      "category": "driver",
+      "reason_code": "DRV-NEW-1",
+      "reason_desc": "司机车辆故障",
+      "target_type": "delivery_task",
+      "target_id": "DT-2024-101"
+    }
+  ]
+}
+
+### 复核失败原因
+POST http://localhost:3000/api/failure-reasons/{reason_id}/review
+Content-Type: application/json
+
+{
+  "status": "confirmed"
+}
+
+### 改约窗口列表
+GET http://localhost:3000/api/reschedule-windows
+
+### 改约窗口列表（按状态筛选）
+GET http://localhost:3000/api/reschedule-windows?status=available
+
+### 创建改约窗口
+POST http://localhost:3000/api/reschedule-windows
+Content-Type: application/json
+
+{
+  "owner_id": "OWN-NEW",
+  "owner_name": "新建调度站",
+  "window_name": "新建片区上午改约窗口",
+  "start_time": "2024-02-01 09:00:00",
+  "end_time": "2024-02-01 12:00:00",
+  "max_capacity": 20,
+  "matched_shift_ids": ["SHIFT-001"]
+}
+
+### 查询可用改约窗口
+GET http://localhost:3000/api/reschedule-windows/available?start_time=2024-01-18T09:00:00&end_time=2024-01-18T17:00:00
+
+### 司机班次列表
+GET http://localhost:3000/api/driver-shifts
+
+### 司机班次列表（按状态筛选）
+GET http://localhost:3000/api/driver-shifts?status=abnormal
+
+### 创建司机班次
+POST http://localhost:3000/api/driver-shifts
+Content-Type: application/json
+
+{
+  "shift_no": "SHIFT-NEW",
+  "driver_id": "DRV-NEW",
+  "driver_name": "新司机",
+  "time_window_start": "2024-02-01 08:00:00",
+  "time_window_end": "2024-02-01 17:00:00",
+  "station_id": "STN-NEW",
+  "station_name": "新调度站"
+}
+
+### 司机班次异常聚合
+GET http://localhost:3000/api/driver-shifts/abnormal-aggregates
+
+### 客户备注历史
+GET http://localhost:3000/api/customer-notes/history/CUST-001
+
+### 创建客户备注
+POST http://localhost:3000/api/customer-notes
+Content-Type: application/json
+
+{
+  "customer_id": "CUST-001",
+  "customer_name": "张伟",
+  "task_id": "DT-2024-001",
+  "note_content": "客户希望上午配送",
+  "note_type": "preference",
+  "created_by": "OP-001"
+}
+
+### 归档客户备注
+POST http://localhost:3000/api/customer-notes/{note_id}/archive
+
+### 签收尝试列表
+GET http://localhost:3000/api/sign-attempts
+
+### 签收尝试列表（按风险等级筛选）
+GET http://localhost:3000/api/sign-attempts?risk_level=high
+
+### 创建签收尝试
+POST http://localhost:3000/api/sign-attempts
+Content-Type: application/json
+
+{
+  "task_id": "DT-2024-100",
+  "task_no": "DT-2024-100",
+  "customer_id": "CUST-100",
+  "address": "北京市朝阳区建国路100号",
+  "risk_level": "medium",
+  "attempt_count": 1
+}
+
+### 处理签收结论
+POST http://localhost:3000/api/sign-attempts/{attempt_id}/conclusion
+Content-Type: application/json
+
+{
+  "status": "failed",
+  "conclusion": "客户不在家，电话联系无人接听",
+  "handler_id": "DRV-001"
+}
+
+### 复盘标签列表
+GET http://localhost:3000/api/review-tags
+
+### 创建复盘标签
+POST http://localhost:3000/api/review-tags
+Content-Type: application/json
+
+{
+  "tag_name": "新复盘标签",
+  "tag_category": "address_issue",
+  "description": "新的地址问题标签",
+  "related_batch_id": ""
+}
+
+### 归档复盘标签到异常区
+POST http://localhost:3000/api/review-tags/{tag_id}/archive
+
+### 审计日志查询
+GET http://localhost:3000/api/audit
+
+### 审计日志查询（按实体类型）
+GET http://localhost:3000/api/audit?entity_type=delivery_task
+
+### 规则配置列表
+GET http://localhost:3000/api/rules
+
+### 更新规则配置
+PUT http://localhost:3000/api/rules/{rule_id}
+Content-Type: application/json
+
+{
+  "is_enabled": false
+}
+
+### 启停规则
+POST http://localhost:3000/api/rules/{rule_id}/toggle
+
+### 失败复发率计算
+GET http://localhost:3000/api/calculate/failure-recurrence
+
+### 失败复发率计算（指定天数）
+GET http://localhost:3000/api/calculate/failure-recurrence?days=60
+
+### 首次配送成功率评分
+GET http://localhost:3000/api/calculate/first-delivery-score/{task_id}
+
+### 指标汇总
+GET http://localhost:3000/api/statistics/summary
+
+### 导出配送任务 CSV
+GET http://localhost:3000/api/export/tasks
+
+### 导出失败原因 CSV
+GET http://localhost:3000/api/export/failure-reasons
+
+### 导出改约窗口 CSV
+GET http://localhost:3000/api/export/reschedule-windows
+
+### 导出司机班次 CSV
+GET http://localhost:3000/api/export/driver-shifts
